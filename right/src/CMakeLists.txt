@@ -42,6 +42,7 @@ target_sources(${PROJECT_NAME} PRIVATE
     led_display.c
     led_manager.c
     $<$<BOOL:${IS_MCUX_SDK}>:${CMAKE_CURRENT_SOURCE_DIR}/led_pwm.c>
+    led_ripple.c
     ledmap.c
     logger.c
     macro_events.c

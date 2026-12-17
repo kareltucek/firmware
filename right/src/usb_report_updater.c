@@ -7,6 +7,7 @@
 #include "led_display.h"
 #include "layer.h"
 #include "ledmap.h"
+#include "led_ripple.h"
 #include "stubs.h"
 #include "test_suite/test_hooks.h"
 #include "test_switches.h"
@@ -632,6 +633,11 @@ static void commitKeyState(key_state_t *keyState, bool active, uint8_t pressTime
         key_coordinates_t key = Utils_KeyIdToKeyCoordinates(Utils_KeyStateToKeyId(keyState));
         Ledmap_ActivateTestled(key.slotId, key.inSlotId);
         return;
+    }
+
+    if (active && Ledmap_GetEffectiveBacklightMode() == BacklightingMode_Ripple) {
+        key_coordinates_t key = Utils_KeyIdToKeyCoordinates(Utils_KeyStateToKeyId(keyState));
+        LedRipple_OnKeyPress(key.slotId, key.inSlotId);
     }
 
     if (PostponerCore_EventsShouldBeQueued() || forcePostponer) {

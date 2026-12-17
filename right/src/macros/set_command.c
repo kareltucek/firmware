@@ -533,6 +533,9 @@ static macro_variable_t backlightStrategy(parser_context_t* ctx, set_command_act
             Macros_ReportError("Cannot set perKeyRgb mode when perKeyRgb maps are not available. Please, consult Agent's led section...", ConsumedToken(ctx), ConsumedToken(ctx));
         }
     }
+    else if (ConsumeToken(ctx, "ripple")) {
+        res = BacklightingMode_Ripple;
+    }
     else {
         Macros_ReportErrorTok(ctx, "Parameter not recognized:");
     }
@@ -620,6 +623,145 @@ static macro_variable_t constantRgb(parser_context_t* ctx, set_command_action_t 
         Macros_ReportErrorTok(ctx, "Parameter not recognized:");
         return noneVar();
     }
+}
+
+static macro_variable_t rippleBase(parser_context_t* ctx, set_command_action_t action)
+{
+    if (action == SetCommandAction_Read) {
+        return intVar(Cfg.Ripple.base);
+    }
+
+    if (ConsumeToken(ctx, "perKey")) {
+        ASSIGN_ENUM(Cfg.Ripple.base, RippleBase_PerKey);
+    }
+    else if (ConsumeToken(ctx, "off")) {
+        ASSIGN_ENUM(Cfg.Ripple.base, RippleBase_Off);
+    }
+    else if (ConsumeToken(ctx, "constant")) {
+        ASSIGN_ENUM(Cfg.Ripple.base, RippleBase_Constant);
+    }
+    else if (ConsumeToken(ctx, "functional")) {
+        ASSIGN_ENUM(Cfg.Ripple.base, RippleBase_Functional);
+    }
+    else {
+        Macros_ReportErrorTok(ctx, "Parameter not recognized:");
+    }
+    return noneVar();
+}
+
+static macro_variable_t rippleColorMode(parser_context_t* ctx, set_command_action_t action)
+{
+    if (action == SetCommandAction_Read) {
+        return intVar(Cfg.Ripple.colorMode);
+    }
+
+    if (ConsumeToken(ctx, "rgb")) {
+        ASSIGN_ENUM(Cfg.Ripple.colorMode, RippleColorMode_Rgb);
+    }
+    else if (ConsumeToken(ctx, "cycle")) {
+        ASSIGN_ENUM(Cfg.Ripple.colorMode, RippleColorMode_Cycle);
+    }
+    else if (ConsumeToken(ctx, "key")) {
+        ASSIGN_ENUM(Cfg.Ripple.colorMode, RippleColorMode_Key);
+    }
+    else if (ConsumeToken(ctx, "invert")) {
+        ASSIGN_ENUM(Cfg.Ripple.colorMode, RippleColorMode_Invert);
+    }
+    else if (ConsumeToken(ctx, "blank")) {
+        ASSIGN_ENUM(Cfg.Ripple.colorMode, RippleColorMode_Blank);
+    }
+    else {
+        Macros_ReportErrorTok(ctx, "Parameter not recognized:");
+    }
+    return noneVar();
+}
+
+static macro_variable_t rippleBlend(parser_context_t* ctx, set_command_action_t action)
+{
+    if (action == SetCommandAction_Read) {
+        return intVar(Cfg.Ripple.blend);
+    }
+
+    if (ConsumeToken(ctx, "mix")) {
+        ASSIGN_ENUM(Cfg.Ripple.blend, RippleBlendMode_Mix);
+    }
+    else if (ConsumeToken(ctx, "add")) {
+        ASSIGN_ENUM(Cfg.Ripple.blend, RippleBlendMode_Add);
+    }
+    else if (ConsumeToken(ctx, "override")) {
+        ASSIGN_ENUM(Cfg.Ripple.blend, RippleBlendMode_Override);
+    }
+    else {
+        Macros_ReportErrorTok(ctx, "Parameter not recognized:");
+    }
+    return noneVar();
+}
+
+static macro_variable_t ripple(parser_context_t* ctx, set_command_action_t action)
+{
+    if (ConsumeToken(ctx, "fps")) {
+        DEFINE_INT_LIMITS(1, 60);
+        ASSIGN_INT(Cfg.Ripple.fps);
+    }
+    else if (ConsumeToken(ctx, "speed")) {
+        DEFINE_INT_LIMITS(1, 255);
+        ASSIGN_INT(Cfg.Ripple.speed);
+    }
+    else if (ConsumeToken(ctx, "radius")) {
+        DEFINE_INT_LIMITS(1, 255);
+        ASSIGN_INT(Cfg.Ripple.radius);
+    }
+    else if (ConsumeToken(ctx, "width")) {
+        DEFINE_INT_LIMITS(1, 128);
+        ASSIGN_INT(Cfg.Ripple.width);
+    }
+    else if (ConsumeToken(ctx, "decay")) {
+        ASSIGN_BOOL(Cfg.Ripple.decay);
+    }
+    else if (ConsumeToken(ctx, "hueStep")) {
+        DEFINE_INT_LIMITS(0, 255);
+        ASSIGN_INT(Cfg.Ripple.hueStep);
+    }
+    else if (ConsumeToken(ctx, "base")) {
+        macro_variable_t res = rippleBase(ctx, action);
+        if (!Macros_ParserError && !Macros_DryRun && action == SetCommandAction_Write) {
+            EventVector_Set(EventVector_LedMapUpdateNeeded);
+        }
+        return res;
+    }
+    else if (ConsumeToken(ctx, "colorMode")) {
+        return rippleColorMode(ctx, action);
+    }
+    else if (ConsumeToken(ctx, "blend")) {
+        return rippleBlend(ctx, action);
+    }
+    else if (ConsumeToken(ctx, "rgb")) {
+        if (action == SetCommandAction_Read) {
+            Macros_ReportError("Reading RGB values not supported!", ConsumedToken(ctx), ConsumedToken(ctx));
+            return noneVar();
+        }
+
+        rgb_t rgb;
+        rgb.red = Macros_ConsumeInt(ctx);
+        rgb.green = Macros_ConsumeInt(ctx);
+        rgb.blue = Macros_ConsumeInt(ctx);
+
+        if (Macros_ParserError || Macros_DryRun) {
+            return noneVar();
+        }
+
+        Cfg.Ripple.rgb = rgb;
+        return noneVar();
+    }
+    else {
+        Macros_ReportErrorTok(ctx, "Parameter not recognized:");
+        return noneVar();
+    }
+
+    if (!Macros_ParserError && !Macros_DryRun && action == SetCommandAction_Write) {
+        EventVector_Set(EventVector_LedMapUpdateNeeded);
+    }
+    return noneVar();
 }
 
 static macro_variable_t leds(parser_context_t* ctx, set_command_action_t action)
@@ -720,6 +862,10 @@ static macro_variable_t backlight(parser_context_t* ctx, set_command_action_t ac
     else if (ConsumeToken(ctx, "keyRgb")) {
         ConsumeUntilDot(ctx);
         return keyRgb(ctx, action);
+    }
+    else if (ConsumeToken(ctx, "ripple")) {
+        ConsumeUntilDot(ctx);
+        return ripple(ctx, action);
     }
     else {
         Macros_ReportErrorTok(ctx, "Parameter not recognized:");

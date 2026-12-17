@@ -8,6 +8,7 @@
 #include "postponer.h"
 #include "debug.h"
 #include "led_manager.h"
+#include "led_ripple.h"
 #include "slave_drivers/uhk_module_driver.h"
 #include "peripherals/merge_sensor.h"
 #include "power_mode.h"
@@ -280,6 +281,9 @@ static void processEvt(event_scheduler_event_t evt)
 #ifdef __ZEPHYR__
             BtConn_CheckConnectionSecurity();
 #endif
+            break;
+        case EventSchedulerEvent_RippleUpdate:
+            LedRipple_OnTick();
             break;
         default:
             return;

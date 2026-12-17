@@ -8,6 +8,7 @@
     #include "secondary_role_driver.h"
     #include "mouse_keys.h"
     #include "macros/core.h"
+    #include "led_ripple.h"
     #include "ledmap.h"
     #include "layer.h"
     #include "str_utils.h"
@@ -68,6 +69,7 @@
         float LedBrightnessMultiplier;
         rgb_t LedMap_ConstantRGB;
         backlighting_mode_t BacklightingMode;
+        ripple_config_t Ripple;
         uint8_t DisplayBrightnessDefault;
         uint8_t DisplayBrightnessBatteryDefault;
         uint8_t KeyBacklightBrightnessDefault;

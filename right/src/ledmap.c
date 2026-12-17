@@ -4,8 +4,10 @@
 #include "layer_switcher.h"
 #include "ledmap.h"
 #include "led_manager.h"
+#include "led_ripple.h"
 #include "slave_drivers/is31fl3xxx_driver.h"
 #include "config_parser/config_globals.h"
+#include "config_parser/parse_config.h"
 #include "debug.h"
 #include "slot.h"
 #include "config_manager.h"
@@ -606,6 +608,45 @@ static void updateLedsByLightNoneStrategy() {
     setEntireMatrix(0);
 }
 
+static void updateLedsByRippleStrategy() {
+    for (uint8_t slotId=0; slotId<SLOT_COUNT; slotId++) {
+        color_mode_t colorMode = determineMode(slotId);
+        for (uint8_t keyId=0; keyId<MAX_KEY_COUNT_PER_MODULE; keyId++) {
+            const rgb_t* baseColor = &black;
+
+            switch (Cfg.Ripple.base) {
+                case RippleBase_PerKey:
+                    if (PerKeyRgbPresent || CurrentKeymap[ActiveLayer][slotId][keyId].colorOverridden) {
+                        baseColor = &CurrentKeymap[ActiveLayer][slotId][keyId].color;
+                    }
+                    break;
+                case RippleBase_Constant: {
+                    key_definition_t *keyDefinition = &CurrentKeymap[ActiveLayer][slotId][keyId];
+                    baseColor = keyDefinition->colorOverridden ? &keyDefinition->color : &Cfg.LedMap_ConstantRGB;
+                    break;
+                }
+                case RippleBase_Functional: {
+                    key_definition_t *keyDefinition = getEffectiveActionColor(slotId, keyId);
+                    baseColor = keyDefinition->colorOverridden
+                        ? &keyDefinition->color
+                        : determineFunctionalColor(&keyDefinition->action, colorMode);
+                    break;
+                }
+                case RippleBase_Off:
+                default:
+                    baseColor = &black;
+                    break;
+            }
+
+            rgb_t finalColor;
+            LedRipple_RenderKey(slotId, keyId, baseColor, &finalColor);
+            setPerKeyColor(&finalColor, colorMode, slotId, keyId);
+        }
+    }
+
+    LedRipple_ScheduleNextTickIfNeeded();
+}
+
 void Ledmap_ActivateTestled(uint8_t slotId, uint8_t keyId) {
     if (Timer_GetCurrentTime() < backlightingLedTestStart + 1000 || !TestSwitches) {
         return;
@@ -654,6 +695,10 @@ void handleModeChange(backlighting_mode_t from, backlighting_mode_t to) {
     if (from == BacklightingMode_LightAll && to != BacklightingMode_LedTest) {
         setEntireMatrix(0);
     }
+
+    if (from == BacklightingMode_Ripple && to != BacklightingMode_Ripple) {
+        LedRipple_Reset();
+    }
 }
 
 void Ledmap_ActivateTestLedMode(bool active) {
@@ -697,6 +742,9 @@ void Ledmap_UpdateBacklightLeds(void) {
             break;
         case BacklightingMode_LightNone:
             updateLedsByLightNoneStrategy();
+            break;
+        case BacklightingMode_Ripple:
+            updateLedsByRippleStrategy();
             break;
         case BacklightingMode_Unspecified:
             break;
