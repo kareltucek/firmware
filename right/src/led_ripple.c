@@ -244,6 +244,7 @@ void LedRipple_OnKeyPress(uint8_t slotId, uint8_t keyId)
         case RippleColorMode_Blank:
             wave->color = (rgb_t){ 0, 0, 0 };
             break;
+        case RippleColorMode_Highlight:
         case RippleColorMode_Invert:
         case RippleColorMode_Rgb:
         default:
@@ -272,9 +273,9 @@ void LedRipple_RenderKey(uint8_t slotId, uint8_t keyId, const rgb_t* baseColor, 
     uint32_t maxRadius = Cfg.Ripple.radius > 0 ? Cfg.Ripple.radius : 1;
     uint32_t halfWidth = Cfg.Ripple.width > 0 ? Cfg.Ripple.width : 1;
 
-    int32_t r = baseColor->red;
-    int32_t g = baseColor->green;
-    int32_t b = baseColor->blue;
+    int32_t r = ((int32_t)baseColor->red * Cfg.Ripple.baseBrightness) / 255;
+    int32_t g = ((int32_t)baseColor->green * Cfg.Ripple.baseBrightness) / 255;
+    int32_t b = ((int32_t)baseColor->blue * Cfg.Ripple.baseBrightness) / 255;
 
     for (uint8_t i = 0; i < RIPPLE_MAX_ACTIVE; i++) {
         ripple_wave_t* wave = &activeRipples[i];
@@ -319,30 +320,40 @@ void LedRipple_RenderKey(uint8_t slotId, uint8_t keyId, const rgb_t* baseColor, 
             r = (r * (int32_t)keep) / 255;
             g = (g * (int32_t)keep) / 255;
             b = (b * (int32_t)keep) / 255;
+        } else if (wave->colorMode == RippleColorMode_Highlight) {
+            int32_t hiR = ((int32_t)baseColor->red * Cfg.Ripple.rippleBrightness) / 255;
+            int32_t hiG = ((int32_t)baseColor->green * Cfg.Ripple.rippleBrightness) / 255;
+            int32_t hiB = ((int32_t)baseColor->blue * Cfg.Ripple.rippleBrightness) / 255;
+            r = (r * (int32_t)(255 - intensity) + hiR * (int32_t)intensity) / 255;
+            g = (g * (int32_t)(255 - intensity) + hiG * (int32_t)intensity) / 255;
+            b = (b * (int32_t)(255 - intensity) + hiB * (int32_t)intensity) / 255;
         } else if (wave->colorMode == RippleColorMode_Invert) {
-            int32_t invR = 255 - r;
-            int32_t invG = 255 - g;
-            int32_t invB = 255 - b;
+            int32_t invR = ((255 - (int32_t)baseColor->red) * Cfg.Ripple.rippleBrightness) / 255;
+            int32_t invG = ((255 - (int32_t)baseColor->green) * Cfg.Ripple.rippleBrightness) / 255;
+            int32_t invB = ((255 - (int32_t)baseColor->blue) * Cfg.Ripple.rippleBrightness) / 255;
             r = (r * (int32_t)(255 - intensity) + invR * (int32_t)intensity) / 255;
             g = (g * (int32_t)(255 - intensity) + invG * (int32_t)intensity) / 255;
             b = (b * (int32_t)(255 - intensity) + invB * (int32_t)intensity) / 255;
         } else {
+            int32_t wr = ((int32_t)wave->color.red * Cfg.Ripple.rippleBrightness) / 255;
+            int32_t wg = ((int32_t)wave->color.green * Cfg.Ripple.rippleBrightness) / 255;
+            int32_t wb = ((int32_t)wave->color.blue * Cfg.Ripple.rippleBrightness) / 255;
             switch (Cfg.Ripple.blend) {
                 case RippleBlendMode_Add:
-                    r += ((int32_t)wave->color.red * (int32_t)intensity) / 255;
-                    g += ((int32_t)wave->color.green * (int32_t)intensity) / 255;
-                    b += ((int32_t)wave->color.blue * (int32_t)intensity) / 255;
+                    r += (wr * (int32_t)intensity) / 255;
+                    g += (wg * (int32_t)intensity) / 255;
+                    b += (wb * (int32_t)intensity) / 255;
                     break;
                 case RippleBlendMode_Override:
-                    r = ((int32_t)wave->color.red * (int32_t)intensity) / 255;
-                    g = ((int32_t)wave->color.green * (int32_t)intensity) / 255;
-                    b = ((int32_t)wave->color.blue * (int32_t)intensity) / 255;
+                    r = (wr * (int32_t)intensity) / 255;
+                    g = (wg * (int32_t)intensity) / 255;
+                    b = (wb * (int32_t)intensity) / 255;
                     break;
                 case RippleBlendMode_Mix:
                 default:
-                    r = (r * (int32_t)(255 - intensity) + (int32_t)wave->color.red * (int32_t)intensity) / 255;
-                    g = (g * (int32_t)(255 - intensity) + (int32_t)wave->color.green * (int32_t)intensity) / 255;
-                    b = (b * (int32_t)(255 - intensity) + (int32_t)wave->color.blue * (int32_t)intensity) / 255;
+                    r = (r * (int32_t)(255 - intensity) + wr * (int32_t)intensity) / 255;
+                    g = (g * (int32_t)(255 - intensity) + wg * (int32_t)intensity) / 255;
+                    b = (b * (int32_t)(255 - intensity) + wb * (int32_t)intensity) / 255;
                     break;
             }
         }

@@ -670,6 +670,9 @@ static macro_variable_t rippleColorMode(parser_context_t* ctx, set_command_actio
     else if (ConsumeToken(ctx, "blank")) {
         ASSIGN_ENUM(Cfg.Ripple.colorMode, RippleColorMode_Blank);
     }
+    else if (ConsumeToken(ctx, "highlight")) {
+        ASSIGN_ENUM(Cfg.Ripple.colorMode, RippleColorMode_Highlight);
+    }
     else {
         Macros_ReportErrorTok(ctx, "Parameter not recognized:");
     }
@@ -721,6 +724,14 @@ static macro_variable_t ripple(parser_context_t* ctx, set_command_action_t actio
     else if (ConsumeToken(ctx, "hueStep")) {
         DEFINE_INT_LIMITS(0, 255);
         ASSIGN_INT(Cfg.Ripple.hueStep);
+    }
+    else if (ConsumeToken(ctx, "baseBrightness")) {
+        DEFINE_INT_LIMITS(0, 255);
+        ASSIGN_INT(Cfg.Ripple.baseBrightness);
+    }
+    else if (ConsumeToken(ctx, "rippleBrightness")) {
+        DEFINE_INT_LIMITS(0, 255);
+        ASSIGN_INT(Cfg.Ripple.rippleBrightness);
     }
     else if (ConsumeToken(ctx, "base")) {
         macro_variable_t res = rippleBase(ctx, action);

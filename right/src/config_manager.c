@@ -247,6 +247,8 @@ const config_t DefaultCfg = (config_t){
             .blend = RippleBlendMode_Mix,
             .rgb = { 0x00, 0xC8, 0xFF },
             .hueStep = 32,
+            .baseBrightness = 255,
+            .rippleBrightness = 255,
         },
         .DisplayBrightnessBatteryDefault = 0x20,
         .DisplayBrightnessDefault = 0xff,

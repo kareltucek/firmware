@@ -22,6 +22,7 @@
         RippleColorMode_Key,
         RippleColorMode_Invert,
         RippleColorMode_Blank,
+        RippleColorMode_Highlight,
     } ripple_color_mode_t;
 
     typedef enum {
@@ -41,6 +42,8 @@
         ripple_blend_mode_t blend;
         rgb_t rgb;
         uint8_t hueStep;
+        uint8_t baseBrightness;
+        uint8_t rippleBrightness;
     } ripple_config_t;
 
 // Functions:
