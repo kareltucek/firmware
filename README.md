@@ -1,3 +1,107 @@
+# UHK-ripple — LED Ripple Backlighting for UHK 60 v2
+
+A firmware-only fork of the [Ultimate Hacking Keyboard firmware](https://github.com/UltimateHackingKeyboard/firmware) adding a configurable **`ripple`** backlighting strategy for the **UHK 60 v2**.
+
+- **Works with stock UHK Agent** — no custom Agent build required.
+- **Preserves your custom per-key RGB layout** (or ripples over a dark/off board).
+- **True cross-half 2D waves** — ripples expand smoothly from the physical key you press across both keyboard halves and the left keycluster.
+- **Zero idle overhead** — the animation timer automatically stops once all active ripples fade out.
+
+## Installation
+
+1. Download the latest `uhk-firmware-*-ripple.tar.gz` from the [Releases](https://github.com/bonstio/UHK-ripple/releases) page.
+2. Open stock **UHK Agent** → **Firmware** → **Flash custom firmware** (Update from file) and select the downloaded `.tar.gz`.
+3. Add your preferred `set backlight.ripple.*` commands and `set backlight.strategy ripple` to your **`$onInit`** macro (or bind them to keys to switch styles on the fly).
+
+*(You can flash back to official UHK firmware at any time via UHK Agent.)*
+
+## Smart Macro Command Reference
+
+| Command | Values / Range | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `set backlight.strategy ripple` | `ripple` | — | Enables ripple lighting mode |
+| `set backlight.ripple.fps <n>` | `1`–`60` | `30` | Animation refresh rate in Hz |
+| `set backlight.ripple.speed <n>` | `1`–`255` | `140` | Wave expansion speed (units/sec) |
+| `set backlight.ripple.radius <n>` | `1`–`255` | `255` | Max wave reach (`255` crosses both halves; ~`60` stays local) |
+| `set backlight.ripple.width <n>` | `1`–`128` | `24` | Wave ring thickness |
+| `set backlight.ripple.decay <0\|1>` | `0` or `1` | `1` | Smoothly fade intensity as the wave approaches `radius` |
+| `set backlight.ripple.base <mode>` | `perKey` \| `off` \| `constant` \| `functional` | `perKey` | Base lighting underneath the ripples |
+| `set backlight.ripple.baseBrightness <n>` | `0`–`255` | `255` | Brightness multiplier for the base layer |
+| `set backlight.ripple.rippleBrightness <n>` | `0`–`255` | `255` | Brightness multiplier for the ripple wave |
+| `set backlight.ripple.colorMode <mode>` | `rgb` \| `cycle` \| `key` \| `invert` \| `blank` \| `highlight` | `rgb` | Ripple color behavior (see below) |
+| `set backlight.ripple.blend <mode>` | `mix` \| `add` \| `override` | `mix` | Blend mode used by `rgb`, `cycle`, and `key` |
+| `set backlight.ripple.rgb <r> <g> <b>` | `0`–`255` each | `0 200 255` | Fixed ripple color (`rgb` mode) |
+| `set backlight.ripple.hueStep <n>` | `0`–`255` | `32` | Hue step per keypress (`cycle` mode) |
+
+### Color Modes
+
+- **`rgb`** — Uses the fixed color set by `set backlight.ripple.rgb`.
+- **`cycle`** — Advances around the rainbow hue wheel by `hueStep` on every keypress.
+- **`key`** — Ripples outward using the pressed key's own per-key RGB color.
+- **`highlight`** — Keeps each key's **own** base color, boosting it from `baseBrightness` up to `rippleBrightness` as the wave passes over it.
+- **`invert`** — Inverts each key's underlying base color as the wave passes.
+- **`blank`** — Sends a dark/blackout wave cutting through your lit base layer.
+
+## Example `$onInit` Presets
+
+### 1. Dim per-key base + full-brightness highlight wave (each key glows in its own color)
+```text
+set backlight.ripple.base perKey
+set backlight.ripple.baseBrightness 40
+set backlight.ripple.rippleBrightness 255
+set backlight.ripple.colorMode highlight
+set backlight.ripple.fps 30
+set backlight.strategy ripple
+```
+
+### 2. Dim per-key base + full-brightness rainbow ripples
+```text
+set backlight.ripple.base perKey
+set backlight.ripple.baseBrightness 40
+set backlight.ripple.rippleBrightness 255
+set backlight.ripple.colorMode cycle
+set backlight.ripple.blend mix
+set backlight.ripple.hueStep 32
+set backlight.ripple.fps 30
+set backlight.strategy ripple
+```
+
+### 3. Dark "blank" ripple cutting through your per-key layout
+```text
+set backlight.ripple.base perKey
+set backlight.ripple.baseBrightness 255
+set backlight.ripple.colorMode blank
+set backlight.strategy ripple
+```
+
+### 4. Inverted-color ripple over your per-key layout
+```text
+set backlight.ripple.base perKey
+set backlight.ripple.colorMode invert
+set backlight.strategy ripple
+```
+
+### 5. Dark keyboard that only lights up on ripples (local radius)
+```text
+set backlight.ripple.base off
+set backlight.ripple.colorMode cycle
+set backlight.ripple.radius 90
+set backlight.ripple.width 28
+set backlight.strategy ripple
+```
+
+### 6. Fixed cyan ripple using additive glow
+```text
+set backlight.ripple.base perKey
+set backlight.ripple.baseBrightness 80
+set backlight.ripple.colorMode rgb
+set backlight.ripple.rgb 0 200 255
+set backlight.ripple.blend add
+set backlight.strategy ripple
+```
+
+---
+
 # Ultimate Hacking Keyboard firmware
 
 [![CI](https://github.com/UltimateHackingKeyboard/firmware/actions/workflows/ci.yml/badge.svg)](https://github.com/UltimateHackingKeyboard/firmware/actions/workflows/ci.yml)
