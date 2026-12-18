@@ -166,6 +166,7 @@ static state_sync_prop_t stateSyncProps[StateSyncPropertyId_Count] = {
     // Emitted alongside ModuleState*; never independently dirtied.
     CUSTOM(ModuleGitRepo,           SyncDirection_LeftToRight,        DirtyState_Clean),
     CUSTOM(ModuleGitTag,            SyncDirection_LeftToRight,        DirtyState_Clean),
+    SIMPLE(RippleConfig,            SyncDirection_RightToLeft,        DirtyState_Clean,    &Cfg.Ripple),
 };
 
 // Bytes a state-sync message occupies on top of its payload struct: the 3-byte
@@ -489,6 +490,7 @@ static void receiveProperty(device_id_t src, state_sync_prop_id_t propId, const 
         }
         break;
     case StateSyncPropertyId_FunctionalColors:
+    case StateSyncPropertyId_RippleConfig:
         if (!isLocalUpdate) {
             EventVector_Set(EventVector_LedMapUpdateNeeded);
         }
@@ -850,6 +852,7 @@ static update_result_t handlePropertyUpdateRightToLeft() {
         // Update relevant data
         UPDATE_AND_RETURN_IF_DIRTY(StateSyncPropertyId_PowerMode, UpdateResult_UpdatedHighPrio); //has to be before Backlight
         UPDATE_AND_RETURN_IF_DIRTY(StateSyncPropertyId_FunctionalColors, UpdateResult_UpdatedHighPrio);
+        UPDATE_AND_RETURN_IF_DIRTY(StateSyncPropertyId_RippleConfig, UpdateResult_UpdatedHighPrio);
         UPDATE_AND_RETURN_IF_DIRTY(StateSyncPropertyId_LayerActionFirst + ActiveLayer, UpdateResult_UpdatedHighPrio);
         UPDATE_AND_RETURN_IF_DIRTY(StateSyncPropertyId_ActiveKeymap, UpdateResult_UpdatedHighPrio);
         UPDATE_AND_RETURN_IF_DIRTY(StateSyncPropertyId_ActiveLayer, UpdateResult_UpdatedHighPrio);
@@ -1013,6 +1016,7 @@ void StateSync_ResetRightLeftLink(bool bidirectional) {
         invalidateProperty(StateSyncPropertyId_ActiveLayer);
         invalidateProperty(StateSyncPropertyId_Backlight);
         invalidateProperty(StateSyncPropertyId_FunctionalColors);
+        invalidateProperty(StateSyncPropertyId_RippleConfig);
         invalidateProperty(StateSyncPropertyId_PowerMode);
         invalidateProperty(StateSyncPropertyId_BatteryStationaryMode);
         // Wait sufficiently log so the firmware check isnt triggered during firmware upgrade

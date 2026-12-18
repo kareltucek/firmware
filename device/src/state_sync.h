@@ -120,6 +120,7 @@
         StateSyncPropertyId_DongleHostAwake = 34,
         StateSyncPropertyId_ModuleGitRepo = 35,
         StateSyncPropertyId_ModuleGitTag = 36,
+        StateSyncPropertyId_RippleConfig = 37,
         StateSyncPropertyId_Count,
     } state_sync_prop_id_t;
 

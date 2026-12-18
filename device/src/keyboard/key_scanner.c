@@ -27,6 +27,7 @@
 #include "power_mode.h"
 #include "device_state.h"
 #include "keyboard/leds.h"
+#include "led_ripple.h"
 #include "test_suite/test_hooks.h"
 #include "macros/debug_commands.h"
 #include "timer.h"
@@ -262,6 +263,9 @@ static void scanAllKeys(bool testKeys) {
             if (keyStateBuffer[targetIndex] != keyState) {
                 somethingChanged = true;
                 keyStateBuffer[targetIndex] = keyState;
+                if (DEVICE_IS_UHK80_LEFT && keyState && !TestSwitches) {
+                    LedRipple_OnKeyPress(slotId, targetKeyIdOf(slotId, targetIndex));
+                }
                 // reportChange(targetIndex, keyState);
             }
         }

@@ -700,7 +700,7 @@ static macro_variable_t rippleBlend(parser_context_t* ctx, set_command_action_t 
     return noneVar();
 }
 
-static macro_variable_t ripple(parser_context_t* ctx, set_command_action_t action)
+static macro_variable_t rippleProperty(parser_context_t* ctx, set_command_action_t action)
 {
     if (ConsumeToken(ctx, "fps")) {
         DEFINE_INT_LIMITS(1, 60);
@@ -734,11 +734,7 @@ static macro_variable_t ripple(parser_context_t* ctx, set_command_action_t actio
         ASSIGN_INT(Cfg.Ripple.rippleBrightness);
     }
     else if (ConsumeToken(ctx, "base")) {
-        macro_variable_t res = rippleBase(ctx, action);
-        if (!Macros_ParserError && !Macros_DryRun && action == SetCommandAction_Write) {
-            EventVector_Set(EventVector_LedMapUpdateNeeded);
-        }
-        return res;
+        return rippleBase(ctx, action);
     }
     else if (ConsumeToken(ctx, "colorMode")) {
         return rippleColorMode(ctx, action);
@@ -769,10 +765,20 @@ static macro_variable_t ripple(parser_context_t* ctx, set_command_action_t actio
         return noneVar();
     }
 
+    return noneVar();
+}
+
+static macro_variable_t ripple(parser_context_t* ctx, set_command_action_t action)
+{
+    macro_variable_t res = rippleProperty(ctx, action);
+
     if (!Macros_ParserError && !Macros_DryRun && action == SetCommandAction_Write) {
         EventVector_Set(EventVector_LedMapUpdateNeeded);
+#if defined(__ZEPHYR__) && DEVICE_IS_KEYBOARD
+        StateSync_UpdateProperty(StateSyncPropertyId_RippleConfig, NULL);
+#endif
     }
-    return noneVar();
+    return res;
 }
 
 static macro_variable_t leds(parser_context_t* ctx, set_command_action_t action)

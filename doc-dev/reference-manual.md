@@ -186,9 +186,15 @@ COMMAND = set oneShotTimeout <time in ms (INT)>
 COMMAND = set macroEngine.batchSize <number of commands to execute per one update cycle INT>
 COMMAND = set navigationModeAction.NAVIGATION_MODE_CUSTOM.DIRECTION ACTION
 COMMAND = set keymapAction.LAYERID.KEYID ACTION
-COMMAND = set backlight.strategy { functional | constantRgb | perKeyRgb | off }
+COMMAND = set backlight.strategy { functional | constantRgb | perKeyRgb | ripple | off }
 COMMAND = set backlight.constantRgb.rgb <number 0-255 (INT)> <number 0-255 (INT)> <number 0-255 (INT)><number 0-255 (INT)>
 COMMAND = set backlight.keyRgb.LAYERID.KEYID <number 0-255 (INT)> <number 0-255 (INT)> <number 0-255 (INT)>
+COMMAND = set backlight.ripple.{fps <1-60 (INT)> | speed <1-255 (INT)> | radius <1-255 (INT)> | width <1-128 (INT)> | decay BOOL}
+COMMAND = set backlight.ripple.{hueStep|baseBrightness|rippleBrightness} <0-255 (INT)>
+COMMAND = set backlight.ripple.base { perKey | off | constant | functional }
+COMMAND = set backlight.ripple.colorMode { rgb | cycle | key | invert | blank | highlight }
+COMMAND = set backlight.ripple.blend { mix | add | override }
+COMMAND = set backlight.ripple.rgb <number 0-255 (INT)> <number 0-255 (INT)> <number 0-255 (INT)>
 COMMAND = set leds.enabled BOOL
 COMMAND = set leds.brightness <0-1 multiple of default (FLOAT)>
 COMMAND = set leds.fadeTimeout <seconds to fade after (INT)>
@@ -770,9 +776,31 @@ Key actions can be parametrized with macro arguments. These arguments can be exp
         - Backward jump - any backward jump also yields. This should prevent unwanted endless loops, as well as the need for the user to manage yielding logic manually.
 
 - backlight:
-  - `backlight.strategy { functional | constantRgb | perKeyRgb }` sets backlight strategy.
+  - `backlight.strategy { functional | constantRgb | perKeyRgb | ripple }` sets backlight strategy.
   - `backlight.constantRgb.rgb INT INT INT` allows setting custom constant colour for the entire keyboard. E.g.: `set backlight.strategy constantRgb; set backlight.constantRgb.rgb 255 0 0` to make entire keyboard shine red.
   - `backlight.keyRgb.LAYERID.KEYID INT INT INT` allows overriding color of the key. This override will last until reload of keymap and will apply to all backlight strategies.
+  - `backlight.ripple.*` configures the `ripple` strategy. Every key press sends a wave across the backlight, starting at the pressed key. Up to 8 waves are animated at once. Distances are in 1/16 of a key width.
+    - On the UHK60, waves cross both halves and the modules. On the UHK80, each half animates only its own keys: the left half together with the keycluster, the right half alone. Waves don't pass between the halves.
+    - Like other `set` values, ripple settings are reset when a configuration is applied from Agent. Put them into `$onInit` to keep them.
+    - `fps INT` frame rate of the animation, 1-60, default 30. The animation runs only while some wave is active.
+    - `speed INT` speed of the wave front, in 1/16 key widths per second, 1-255, default 140.
+    - `radius INT` distance at which the wave stops, 1-255, default 255.
+    - `width INT` how far from the wave front a key is still lit, 1-128, default 24. Intensity falls linearly from the front to this distance.
+    - `decay BOOL` fades the wave out as it approaches `radius`. Default true.
+    - `base { perKey | off | constant | functional }` lighting underneath the waves. `perKey` uses per-key RGB colors (keys without them stay dark), `constant` uses `backlight.constantRgb.rgb`, `functional` uses the functional colors. Default `perKey`.
+    - `baseBrightness INT` multiplier of the base lighting, 0-255 (255 = full), default 255.
+    - `rippleBrightness INT` multiplier of the wave color, 0-255, default 255.
+    - `colorMode { rgb | cycle | key | invert | blank | highlight }` color of the wave. Default `rgb`.
+      - `rgb` color set by `backlight.ripple.rgb`.
+      - `cycle` hue that advances by `hueStep` with every key press.
+      - `key` per-key RGB color of the pressed key, or `backlight.ripple.rgb` if it has none.
+      - `invert` inverted base color of each key.
+      - `blank` dark wave that dims the base lighting.
+      - `highlight` each key's own base color, raised from `baseBrightness` to `rippleBrightness` as the wave passes.
+    - `blend { mix | add | override }` how `rgb`, `cycle` and `key` waves combine with the base lighting: `mix` crossfades, `add` adds the colors, `override` replaces the base color. Default `mix`.
+    - `rgb INT INT INT` wave color for `colorMode rgb`, default `0 200 255`.
+    - `hueStep INT` hue step per key press for `colorMode cycle`, default 32.
+    - E.g.: `set backlight.ripple.base perKey; set backlight.ripple.baseBrightness 40; set backlight.ripple.colorMode highlight; set backlight.strategy ripple` dims the keys to their own colors, which light up as the wave passes.
 
 - general led configuration:
   - `leds.enabled BOOL` turns on/off all keyboard leds: i.e., backlight, indicator leds, segment display

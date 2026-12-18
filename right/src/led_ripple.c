@@ -1,6 +1,7 @@
 #include "led_ripple.h"
 #include "config_manager.h"
 #include "config_parser/parse_config.h"
+#include "device.h"
 #include "event_scheduler.h"
 #include "keymap.h"
 #include "layer.h"
@@ -29,7 +30,57 @@ static ripple_wave_t activeRipples[RIPPLE_MAX_ACTIVE];
 static uint8_t nextRippleSlot = 0;
 static uint8_t cycleHue = 0;
 
-// Physical key coordinates in 1/16u units (1u = 16).
+// Physical key coordinates in 1/16u units (1u = 16). { 0, 0 } marks keys without a position.
+#if DEVICE_IS_UHK80_RIGHT || DEVICE_IS_UHK80_LEFT
+
+// UHK80 halves animate independently, so each half only knows its own keys.
+// Taken from the key centers of Agent's uhk80-right/layout.svg and uhk80-left/layout-iso.svg.
+static const key_pos_t KeyPositions[SLOT_COUNT][MAX_KEY_COUNT_PER_MODULE] = {
+#if DEVICE_IS_UHK80_RIGHT
+    [SlotId_RightKeyboardHalf] = {
+        // 0-6: 7, 8, 9, 0, -, =, Backspace
+        {  16, 24 }, {  32, 24 }, {  48, 24 }, {  64, 24 }, {  80, 24 }, {  96, 24 }, { 116, 24 },
+        // 7-14: Y, U, I, O, P, [, ], Backslash
+        {   8, 40 }, {  24, 40 }, {  40, 40 }, {  56, 40 }, {  72, 40 }, {  88, 40 }, { 104, 40 }, { 120, 40 },
+        // 15-21: H, J, K, L, ;, ', Enter
+        {  12, 56 }, {  28, 56 }, {  44, 56 }, {  60, 56 }, {  76, 56 }, {  92, 56 }, { 114, 56 },
+        // 22-27: N, M, ,, ., /, Right Shift
+        {  20, 72 }, {  36, 72 }, {  52, 72 }, {  68, 72 }, {  84, 72 }, { 102, 72 },
+        // 28-34: Right Space, Right Fn, Right Alt, Right Super, Right Control, Right Mod, Right Fn2
+        {  16, 88 }, {  40, 88 }, {  62, 88 }, {  82, 88 }, { 102, 88 }, {  12, 104 }, {  36, 104 },
+        // 35-43: F7-F12, Print, Insert, Pause
+        {  16,  8 }, {  32,  8 }, {  48,  8 }, {  64,  8 }, {  80,  8 }, {  96,  8 }, { 116,  8 }, { 136,  8 }, { 152,  8 },
+        // 44-49: (unnamed), Delete, Home, Page Up, End, Page Down
+        { 136, 24 }, { 152, 24 }, { 136, 40 }, { 152, 40 }, { 136, 56 }, { 152, 56 },
+        // 50-55: Previous, Up, Next, Left, Down, Right
+        { 120, 72 }, { 136, 72 }, { 152, 72 }, { 120, 88 }, { 136, 88 }, { 152, 88 },
+    },
+#endif
+#if DEVICE_IS_UHK80_LEFT
+    [SlotId_LeftKeyboardHalf] = {
+        // 0-6: `, 1, 2, 3, 4, 5, 6
+        {   8, 24 }, {  24, 24 }, {  40, 24 }, {  56, 24 }, {  72, 24 }, {  88, 24 }, { 104, 24 },
+        // 7-12: Tab, Q, W, E, R, T
+        {  12, 40 }, {  32, 40 }, {  48, 40 }, {  64, 40 }, {  80, 40 }, {  96, 40 },
+        // 13-18: Mouse, A, S, D, F, G
+        {  14, 56 }, {  36, 56 }, {  52, 56 }, {  68, 56 }, {  84, 56 }, { 100, 56 },
+        // 19-25: Left Shift, ISO Key, Z, X, C, V, B
+        {  10, 72 }, {  28, 72 }, {  44, 72 }, {  60, 72 }, {  76, 72 }, {  92, 72 }, { 108, 72 },
+        // 26-32: Left Control, Left Super, Left Alt, Left Fn, Left Mod, Left Space, Left Fn2
+        {  10, 88 }, {  30, 88 }, {  50, 88 }, {  72, 88 }, {  96, 88 }, { 100, 104 }, {  79, 104 },
+        // 33-39: Escape, F1-F6
+        {   8,  8 }, {  24,  8 }, {  40,  8 }, {  56,  8 }, {  72,  8 }, {  88,  8 }, { 104,  8 },
+    },
+
+    // Keycluster, below the left half's thumb keys as on the UHK60.
+    [SlotId_LeftModule] = {
+        {  96, 120 }, {  84, 120 }, { 108, 120 },
+    },
+#endif
+};
+
+#else
+
 // Fits in uint8_t: x in [0..228], y in [0..80], max diagonal ~242.
 static const key_pos_t KeyPositions[SLOT_COUNT][MAX_KEY_COUNT_PER_MODULE] = {
     // SlotId_RightKeyboardHalf
@@ -74,6 +125,8 @@ static const key_pos_t KeyPositions[SLOT_COUNT][MAX_KEY_COUNT_PER_MODULE] = {
         { 132, 80 },
     },
 };
+
+#endif
 
 static rgb_t hueToRgb(uint8_t hue)
 {
@@ -206,6 +259,7 @@ void LedRipple_OnTick(void)
     EventVector_Set(EventVector_LedMapUpdateNeeded);
 }
 
+// On the UHK80 left half, this runs in the key scanner and module threads. Races with rendering are accepted: they can only glitch a frame or drop a wave.
 void LedRipple_OnKeyPress(uint8_t slotId, uint8_t keyId)
 {
     if (Ledmap_GetEffectiveBacklightMode() != BacklightingMode_Ripple) {
@@ -253,6 +307,7 @@ void LedRipple_OnKeyPress(uint8_t slotId, uint8_t keyId)
     }
 
     EventVector_Set(EventVector_LedMapUpdateNeeded);
+    EventVector_WakeMain();
 }
 
 void LedRipple_RenderKey(uint8_t slotId, uint8_t keyId, const rgb_t* baseColor, rgb_t* outColor)

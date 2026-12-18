@@ -33,6 +33,7 @@
 #include "layouts/key_layout_60_to_universal.h"
 #include "test_switches.h"
 #include "mouse_controller.h"
+#include "led_ripple.h"
 
 
 #ifdef __ZEPHYR__
@@ -211,6 +212,9 @@ static void forwardKeystates(uint8_t uhkModuleDriverId, uhk_module_state_t* uhkM
         if (KeyStates[slotId][keyId].hardwareSwitchState != keyStatesBuffer[keyId]) {
             KeyStates[slotId][keyId].hardwareSwitchState = keyStatesBuffer[keyId];
             stateChanged = true;
+            if (keyStatesBuffer[keyId]) {
+                LedRipple_OnKeyPress(slotId, keyId);
+            }
         }
     }
 
